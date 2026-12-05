@@ -2,7 +2,7 @@
 # Create a Modulus administrator (Manager role) in the production database,
 # through a Session Manager tunnel via an osu-modulus container instance.
 #
-#   ./_docker/aws/admin-create.sh --email <address> [--given-name <name>] [--family-name <name>]
+#   ./_docker/aws/admin-user-create.sh --email <address> [--given-name <name>] [--family-name <name>]
 #
 # `modulus admin create` prompts for the password on this terminal (hidden,
 # asked twice) and checks it against the application's password rules; it is
