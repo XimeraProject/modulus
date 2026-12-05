@@ -3,7 +3,7 @@
   "private": true,
   "license": "MPL-2.0",
   "type": "module",
-  "packageManager": "pnpm@12.21.0",
+  "packageManager": "pnpm@12.26.0",
   "scripts": {
     "clean": "rm -rf node_modules .output .nitro .tanstack",
     "dev": "vite dev",
@@ -25,18 +25,18 @@
   },
   "dependencies": {
     "@google-cloud/recaptcha-enterprise": "^7.3.0",
-    "@infonomic/uikit": "^6.9.1",
+    "@infonomic/uikit": "^7.1.1",
     "@modulus-learning/core": "0.13.1",
     "@modulus-learning/host-tanstack-start": "0.13.1",
     "@modulus-learning/lms-canvas": "0.13.1",
     "@tanstack/react-router": "1.170.46",
-    "@tanstack/react-start": "1.169.7",
+    "@tanstack/react-start": "1.170.0",
     "argon2": "^0.45.2",
     "bcrypt": "^6.0.0",
-    "googleapis": "^190.0.0",
+    "googleapis": "^191.0.0",
     "gray-matter": "^4.0.3",
     "hast-util-to-jsx-runtime": "^2.3.7",
-    "lucide-react": "^1.77.0",
+    "lucide-react": "^1.87.0",
     "mdast-util-to-string": "^4.0.0",
     "nitro": "3.0.261103-rc",
     "pg": "^8.23.1",
@@ -49,18 +49,18 @@
     "unified": "^11.0.5"
   },
   "devDependencies": {
-    "@biomejs/biome": "^2.6.8",
+    "@biomejs/biome": "^2.6.10",
     "@tailwindcss/vite": "4.3.5",
     "@types/hast": "^3.0.5",
     "@types/mdast": "^4.0.4",
-    "@types/node": "^26.6.6",
-    "@types/react": "19.3.0",
+    "@types/node": "^26.6.11",
+    "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
-    "@vitejs/plugin-react": "^6.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
     "cross-env": "^10.1.0",
-    "postcss": "^8.5.33",
+    "postcss": "^8.5.34",
     "tailwindcss": "4.3.5",
     "typescript": "^7.0.2",
-    "vite": "8.3.8"
+    "vite": "8.4.1"
   }
 }
