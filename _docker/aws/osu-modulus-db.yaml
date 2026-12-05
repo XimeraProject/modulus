@@ -1,0 +1,214 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: >-
+  OSU Modulus database. Aurora PostgreSQL Serverless v2 cluster with one
+  writer, its subnet group, cluster parameter group, security group and log
+  group. Only the osu-modulus container instances may connect. The master
+  password is managed by RDS in Secrets Manager; the application connects as
+  its own login role, whose connection string is in the osu-modulus/production
+  secret.
+
+Metadata:
+  AWS::CloudFormation::Interface:
+    ParameterGroups:
+      - Label: { default: Naming }
+        Parameters: [Name, DatabaseName]
+      - Label: { default: Network }
+        Parameters: [VpcId, SubnetIds, AppSecurityGroupId]
+      - Label: { default: Capacity and backups }
+        Parameters: [MinCapacity, MaxCapacity, BackupRetentionDays]
+  com.aws.cloudformation.Context:
+    why: >-
+      Kept apart from the osu-modulus stack so the application stack can be
+      replaced or deleted without touching the data.
+    must: >-
+      The cluster is retained as a final snapshot on delete or replacement and
+      has deletion protection on; turn that off deliberately before deleting.
+
+Parameters:
+  Name:
+    Type: String
+    Default: osu-modulus
+    AllowedPattern: '^[a-z][a-z0-9-]{2,23}$'
+    Description: Prefix for resource names and the cluster identifier.
+  DatabaseName:
+    Type: String
+    Default: osu_modulus
+    AllowedPattern: '^[a-z][a-z0-9_]{2,62}$'
+    Description: Initial database created in the cluster.
+  VpcId:
+    Type: AWS::EC2::VPC::Id
+    Description: VPC of the osu-modulus container instances.
+  SubnetIds:
+    Type: List<AWS::EC2::Subnet::Id>
+    Description: >-
+      Subnets in at least two Availability Zones for the DB subnet group. The
+      instance is not publicly accessible, so it gets no public address even
+      in subnets that route to an internet gateway.
+  AppSecurityGroupId:
+    Type: AWS::EC2::SecurityGroup::Id
+    Description: >-
+      The osu-modulus container instance security group (osu-modulus stack
+      output InstanceSecurityGroupId), the only source admitted on 5432.
+  MinCapacity:
+    Type: Number
+    Default: 0.5
+    MinValue: 0
+    MaxValue: 256
+    Description: >-
+      Minimum Aurora capacity units. 0 enables auto-pause, but the admin
+      service's job runner keeps a connection open, so the cluster would not
+      pause and a resume would delay LTI launches. Tune from CloudWatch
+      ServerlessDatabaseCapacity and ACUUtilization.
+  MaxCapacity:
+    Type: Number
+    Default: 4
+    MinValue: 1
+    MaxValue: 256
+    Description: >-
+      Maximum Aurora capacity units. Also sets max_connections, which only
+      changes after the writer reboots.
+  BackupRetentionDays:
+    Type: Number
+    Default: 7
+    MinValue: 1
+    MaxValue: 35
+    Description: Automated backup (point-in-time restore) retention in days.
+
+Resources:
+  # ----------------------------------------------------------------- Network
+  SubnetGroup:
+    Type: AWS::RDS::DBSubnetGroup
+    Properties:
+      DBSubnetGroupName: !Sub ${Name}-db
+      DBSubnetGroupDescription: !Sub ${Name} database subnets
+      SubnetIds: !Ref SubnetIds
+
+  SecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Metadata:
+      com.aws.cloudformation.Context:
+        must: Ingress only from the osu-modulus container instances. No CIDR rules.
+    Properties:
+      GroupName: !Sub ${Name}-db
+      GroupDescription: !Sub ${Name} database - container instances to PostgreSQL only
+      VpcId: !Ref VpcId
+      SecurityGroupIngress:
+        - IpProtocol: tcp
+          FromPort: 5432
+          ToPort: 5432
+          SourceSecurityGroupId: !Ref AppSecurityGroupId
+          Description: osu-modulus container instances
+      # Replaces the default allow-all egress; the database initiates nothing.
+      SecurityGroupEgress:
+        - IpProtocol: '-1'
+          CidrIp: 127.0.0.1/32
+          Description: No outbound traffic
+      Tags:
+        - { Key: Name, Value: !Sub '${Name}-db' }
+
+  # -------------------------------------------------------------- Parameters
+  ClusterParameterGroup:
+    Type: AWS::RDS::DBClusterParameterGroup
+    Metadata:
+      com.aws.cloudformation.Context:
+        why: >-
+          A custom group from the start, so a parameter change later is an edit
+          here rather than swapping the cluster onto a new group.
+    Properties:
+      DBClusterParameterGroupName: !Sub ${Name}-aurora-postgresql18
+      Description: !Sub ${Name} Aurora PostgreSQL 18 cluster parameters
+      Family: aurora-postgresql18
+      Parameters:
+        rds.force_ssl: '1'
+        log_min_duration_statement: '1000'
+
+  # -------------------------------------------------------------------- Logs
+  LogGroup:
+    Type: AWS::Logs::LogGroup
+    Metadata:
+      com.aws.cloudformation.Context:
+        why: >-
+          Created before the cluster so the stack sets its retention; RDS would
+          otherwise create it with no expiry when log export starts.
+    Properties:
+      LogGroupName: !Sub /aws/rds/cluster/${Name}/postgresql
+      RetentionInDays: 90
+
+  # ----------------------------------------------------------------- Cluster
+  Cluster:
+    Type: AWS::RDS::DBCluster
+    DependsOn: LogGroup
+    DeletionPolicy: Snapshot
+    UpdateReplacePolicy: Snapshot
+    Metadata:
+      com.aws.cloudformation.Context:
+        why: >-
+          ManageMasterUserPassword keeps the master password in an RDS-managed
+          secret that rotates on a schedule. The master login is for operators
+          only; the application uses a separate role whose password does not
+          rotate, because its connection string is held in the app secret.
+        must: >-
+          Never put a password in this template. Minor upgrades are applied
+          automatically in the maintenance window; EngineVersion records the
+          version at creation and is not raised by hand for minor releases.
+    Properties:
+      DBClusterIdentifier: !Ref Name
+      Engine: aurora-postgresql
+      EngineVersion: '18.6'
+      DatabaseName: !Ref DatabaseName
+      MasterUsername: modulus_admin
+      ManageMasterUserPassword: true
+      DBSubnetGroupName: !Ref SubnetGroup
+      VpcSecurityGroupIds: [!Ref SecurityGroup]
+      DBClusterParameterGroupName: !Ref ClusterParameterGroup
+      ServerlessV2ScalingConfiguration:
+        MinCapacity: !Ref MinCapacity
+        MaxCapacity: !Ref MaxCapacity
+      StorageType: aurora
+      StorageEncrypted: true
+      BackupRetentionPeriod: !Ref BackupRetentionDays
+      PreferredBackupWindow: '07:00-08:00'
+      PreferredMaintenanceWindow: 'sun:08:30-sun:09:30'
+      CopyTagsToSnapshot: true
+      DeletionProtection: true
+      EnableCloudwatchLogsExports: [postgresql]
+      Tags:
+        - { Key: Name, Value: !Ref Name }
+        - { Key: created_by, Value: aurora-skill }
+        - { Key: generation_model, Value: claude-opus-5-5 }
+
+  WriterInstance:
+    Type: AWS::RDS::DBInstance
+    Metadata:
+      com.aws.cloudformation.Context:
+        why: >-
+          One writer, so one Availability Zone. A second db.serverless instance
+          (a reader in another AZ) would give automatic failover at roughly
+          double the compute cost.
+    Properties:
+      DBInstanceIdentifier: !Sub ${Name}-1
+      DBClusterIdentifier: !Ref Cluster
+      DBInstanceClass: db.serverless
+      Engine: aurora-postgresql
+      PubliclyAccessible: false
+      AutoMinorVersionUpgrade: true
+      EnablePerformanceInsights: true
+      PerformanceInsightsRetentionPeriod: 7
+      Tags:
+        - { Key: Name, Value: !Sub '${Name}-1' }
+        - { Key: created_by, Value: aurora-skill }
+        - { Key: generation_model, Value: claude-opus-5-5 }
+
+Outputs:
+  ClusterIdentifier:
+    Value: !Ref Cluster
+  WriterEndpoint:
+    Description: Host for POSTGRES_CONNECTION_STRING (port 5432, TLS required).
+    Value: !GetAtt Cluster.Endpoint.Address
+  ReaderEndpoint:
+    Value: !GetAtt Cluster.ReadEndpoint.Address
+  MasterSecretArn:
+    Description: RDS-managed master credentials, for operators only.
+    Value: !GetAtt Cluster.MasterUserSecret.SecretArn
+  SecurityGroupId:
+    Value: !Ref SecurityGroup
