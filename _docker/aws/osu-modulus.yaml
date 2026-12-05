@@ -4,7 +4,9 @@ Description: >-
   with an Auto Scaling group capacity provider, the app and admin target groups
   and host-header rules on the shared ALB (math-shared-alb stack), the TLS
   certificate for both hostnames, IAM roles, the application secret and log
-  groups. The ECS services and task definitions are created and updated by
+  groups, and outbound mail (an SES sending identity with its configuration
+  set, bounce and complaint notifications, and an SMTP-only IAM user). The ECS
+  services and task definitions are created and updated by
   _docker/aws/deploy.sh, not by this stack. The database is a separate stack.
 
 Metadata:
@@ -18,6 +20,8 @@ Metadata:
         Parameters: [VpcId, SubnetIds]
       - Label: { default: Container instances }
         Parameters: [InstanceType, MaxInstances, EcsAmiId]
+      - Label: { default: Outbound mail }
+        Parameters: [MailDomain, MailFromDomain, MailNotificationEmail]
 
 Parameters:
   Name:
@@ -67,6 +71,26 @@ Parameters:
     Description: >-
       ECS-optimized Amazon Linux 2023 arm64 AMI, resolved from the public SSM
       parameter on each stack update.
+  MailDomain:
+    Type: String
+    Default: osu.modulus-learning.org
+    AllowedPattern: '^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,}$'
+    Description: >-
+      Domain of SYSTEM_EMAIL_FROM_ADDRESS. Verified here as this
+      installation's own SES identity so its default configuration set applies
+      to every message the application sends.
+  MailFromDomain:
+    Type: String
+    Default: mail.osu.modulus-learning.org
+    AllowedPattern: '^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,}$'
+    Description: Custom MAIL FROM (Return-Path) subdomain of MailDomain.
+  MailNotificationEmail:
+    Type: String
+    Default: info@modulus-learning.org
+    AllowedPattern: '^[^@\s]+@[^@\s]+\.[a-z]{2,}$'
+    Description: >-
+      Mailbox subscribed to bounce, complaint and reject notifications. The
+      subscription must be confirmed from the message SNS sends there.
 
 Resources:
   # ---------------------------------------------------------------- Registry
@@ -445,6 +469,124 @@ Resources:
         - Type: forward
           TargetGroupArn: !Ref AdminTargetGroup
 
+  # ------------------------------------------------------------ Outbound mail
+  # The application sends through SES SMTP with nodemailer and cannot add an
+  # X-SES-CONFIGURATION-SET header, so the configuration set is attached as the
+  # default of an identity this stack owns. The shared parent-domain identity
+  # (ses-<domain> stack) stays free of application settings.
+  MailConfigurationSet:
+    Type: AWS::SES::ConfigurationSet
+    Properties:
+      Name: !Ref Name
+      ReputationOptions:
+        ReputationMetricsEnabled: true
+      SendingOptions:
+        SendingEnabled: true
+      SuppressionOptions:
+        SuppressedReasons: [BOUNCE, COMPLAINT]
+      DeliveryOptions:
+        TlsPolicy: OPTIONAL
+
+  MailEventsTopic:
+    Type: AWS::SNS::Topic
+    Metadata:
+      com.aws.cloudformation.Context:
+        why: >-
+          Not encrypted: SES can publish to an encrypted topic only with a
+          customer managed key whose policy admits it. Notifications carry the
+          bounced or complaining recipient's address and SMTP diagnostics.
+    Properties:
+      TopicName: !Sub ${Name}-ses-events
+      DisplayName: !Sub ${Name} mail
+      Subscription:
+        - Protocol: email
+          Endpoint: !Ref MailNotificationEmail
+
+  MailEventsTopicPolicy:
+    Type: AWS::SNS::TopicPolicy
+    Properties:
+      Topics: [!Ref MailEventsTopic]
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Sid: SesPublishFromThisConfigurationSet
+            Effect: Allow
+            Principal: { Service: ses.amazonaws.com }
+            Action: sns:Publish
+            Resource: !Ref MailEventsTopic
+            Condition:
+              StringEquals:
+                AWS:SourceAccount: !Ref AWS::AccountId
+              ArnLike:
+                AWS:SourceArn: !Sub arn:${AWS::Partition}:ses:${AWS::Region}:${AWS::AccountId}:configuration-set/${Name}
+
+  MailEventDestination:
+    Type: AWS::SES::ConfigurationSetEventDestination
+    DependsOn: MailEventsTopicPolicy
+    Properties:
+      ConfigurationSetName: !Ref MailConfigurationSet
+      EventDestination:
+        Name: sns-bounce-complaint-reject
+        Enabled: true
+        MatchingEventTypes: [bounce, complaint, reject]
+        SnsDestination:
+          TopicARN: !Ref MailEventsTopic
+
+  MailIdentity:
+    Type: AWS::SES::EmailIdentity
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Metadata:
+      com.aws.cloudformation.Context:
+        why: >-
+          SES uses the most specific verified identity, so mail from addresses
+          at MailDomain is signed with this identity's DKIM key and gets its
+          default configuration set. Retained so a stack replacement does not
+          change the DKIM tokens published in DNS.
+        must: >-
+          DNS is at Cloudflare: add the DKIM CNAMEs and MAIL FROM records from
+          the outputs, DNS only. If the identity is deleted, remove them.
+    Properties:
+      EmailIdentity: !Ref MailDomain
+      ConfigurationSetAttributes:
+        ConfigurationSetName: !Ref MailConfigurationSet
+      DkimAttributes:
+        SigningEnabled: true
+      DkimSigningAttributes:
+        NextSigningKeyLength: RSA_2048_BIT
+      MailFromAttributes:
+        MailFromDomain: !Ref MailFromDomain
+        BehaviorOnMxFailure: USE_DEFAULT_VALUE
+      FeedbackAttributes:
+        EmailForwardingEnabled: true
+
+  SmtpUser:
+    Type: AWS::IAM::User
+    Metadata:
+      com.aws.cloudformation.Context:
+        why: >-
+          SES SMTP authenticates with an IAM access key, from which the SMTP
+          password is derived; task roles cannot be used over SMTP.
+        must: >-
+          No AWS::IAM::AccessKey here, so the secret key never enters stack
+          state or outputs. An operator creates the key, derives the SMTP
+          password and writes SMTP_USER and SMTP_PASSWORD into the application
+          secret. Rotate by creating a second key, updating the secret,
+          redeploying, then deleting the old key.
+    Properties:
+      UserName: !Sub ${Name}-ses-smtp
+      Policies:
+        - PolicyName: ses-smtp-send
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Sid: SendAsThisInstallationOnly
+                Effect: Allow
+                Action: ses:SendRawEmail
+                Resource:
+                  - !Sub arn:${AWS::Partition}:ses:${AWS::Region}:${AWS::AccountId}:identity/${MailDomain}
+                  - !Sub arn:${AWS::Partition}:ses:${AWS::Region}:${AWS::AccountId}:configuration-set/${MailConfigurationSet}
+
 Outputs:
   RepositoryName:
     Description: aws.env ECR_REPOSITORY
@@ -473,3 +615,21 @@ Outputs:
   InstanceSecurityGroupId:
     Description: Source security group for the database ingress rule.
     Value: !Ref InstanceSecurityGroup
+  SmtpUserName:
+    Description: IAM user whose access key becomes SMTP_USER and SMTP_PASSWORD.
+    Value: !Ref SmtpUser
+  MailEventsTopicArn:
+    Value: !Ref MailEventsTopic
+  MailDkimRecord1:
+    Description: CNAME name and value, DNS only.
+    Value: !Sub '${MailIdentity.DkimDNSTokenName1} CNAME ${MailIdentity.DkimDNSTokenValue1}'
+  MailDkimRecord2:
+    Description: CNAME name and value, DNS only.
+    Value: !Sub '${MailIdentity.DkimDNSTokenName2} CNAME ${MailIdentity.DkimDNSTokenValue2}'
+  MailDkimRecord3:
+    Description: CNAME name and value, DNS only.
+    Value: !Sub '${MailIdentity.DkimDNSTokenName3} CNAME ${MailIdentity.DkimDNSTokenValue3}'
+  MailFromMxRecord:
+    Value: !Sub '${MailFromDomain} MX 10 feedback-smtp.${AWS::Region}.amazonses.com'
+  MailFromSpfRecord:
+    Value: !Sub '${MailFromDomain} TXT "v=spf1 include:amazonses.com ~all"'
