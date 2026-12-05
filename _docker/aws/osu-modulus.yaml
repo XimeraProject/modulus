@@ -5,7 +5,8 @@ Description: >-
   and host-header rules on the shared ALB (math-shared-alb stack), the TLS
   certificate for both hostnames, IAM roles, the application secret and log
   groups, and outbound mail (an SES sending identity with its configuration
-  set, bounce and complaint notifications, and an SMTP-only IAM user). The ECS
+  set, bounce and complaint notifications, and an SMTP-only IAM user), and
+  CloudWatch alarms with their notification topic. The ECS
   services and task definitions are created and updated by
   _docker/aws/deploy.sh, not by this stack. The database is a separate stack.
 
@@ -22,6 +23,8 @@ Metadata:
         Parameters: [InstanceType, MaxInstances, EcsAmiId]
       - Label: { default: Outbound mail }
         Parameters: [MailDomain, MailFromDomain, MailNotificationEmail]
+      - Label: { default: Alarms }
+        Parameters: [AlarmNotificationEmail, DatabaseClusterIdentifier]
 
 Parameters:
   Name:
@@ -91,6 +94,20 @@ Parameters:
     Description: >-
       Mailbox subscribed to bounce, complaint and reject notifications. The
       subscription must be confirmed from the message SNS sends there.
+  AlarmNotificationEmail:
+    Type: String
+    Default: info@modulus-learning.org
+    AllowedPattern: ^[^@\s]+@[^@\s]+\.[^@\s]+$
+    Description: >-
+      Address that receives CloudWatch alarm and recovery notifications. SNS
+      emails it a confirmation link that must be followed once.
+  DatabaseClusterIdentifier:
+    Type: String
+    Default: osu-modulus
+    Description: >-
+      Aurora cluster (the osu-modulus-db stack) watched by the database
+      capacity alarm. The cluster belongs to that stack; only its metric is
+      read here.
 
 Resources:
   # ---------------------------------------------------------------- Registry
@@ -587,6 +604,221 @@ Resources:
                   - !Sub arn:${AWS::Partition}:ses:${AWS::Region}:${AWS::AccountId}:identity/${MailDomain}
                   - !Sub arn:${AWS::Partition}:ses:${AWS::Region}:${AWS::AccountId}:configuration-set/${MailConfigurationSet}
 
+  # ------------------------------------------------------------------ Alarms
+  #
+  # Each alarm notifies AlarmsTopic when it fires and again when it recovers.
+  # The ECS services are created by deploy.sh, so they are named here by the
+  # same convention (${Name}-app, ${Name}-admin) rather than referenced.
+
+  AlarmsTopic:
+    Type: AWS::SNS::Topic
+    Metadata:
+      com.aws.cloudformation.Context:
+        why: >-
+          Not encrypted: CloudWatch alarms cannot publish to a topic encrypted
+          with the AWS managed SNS key, only with a customer managed key whose
+          policy admits them. Alarm messages carry resource names, metric
+          values and the account ID, and no learner data.
+    Properties:
+      TopicName: !Sub ${Name}-alarms
+      DisplayName: !Sub ${Name} alarms
+      Subscription:
+        - Protocol: email
+          Endpoint: !Ref AlarmNotificationEmail
+
+  AlarmsTopicPolicy:
+    Type: AWS::SNS::TopicPolicy
+    Properties:
+      Topics: [!Ref AlarmsTopic]
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Sid: CloudWatchAlarmsOfThisStack
+            Effect: Allow
+            Principal: { Service: cloudwatch.amazonaws.com }
+            Action: sns:Publish
+            Resource: !Ref AlarmsTopic
+            Condition:
+              StringEquals:
+                AWS:SourceAccount: !Ref AWS::AccountId
+              ArnLike:
+                AWS:SourceArn: !Sub arn:${AWS::Partition}:cloudwatch:${AWS::Region}:${AWS::AccountId}:alarm:${Name}-*
+
+  AppNoHealthyTargetsAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub ${Name}-app-no-healthy-targets
+      AlarmDescription: >-
+        The app service (learners, LTI, agent endpoints) has had no healthy
+        task behind the load balancer for 3 minutes. The site is down for
+        learners. Check the service events and the /ecs log group.
+      Namespace: AWS/ApplicationELB
+      MetricName: HealthyHostCount
+      Dimensions:
+        - Name: TargetGroup
+          Value: !GetAtt AppTargetGroup.TargetGroupFullName
+        - Name: LoadBalancer
+          Value:
+            Fn::ImportValue: !Sub ${SharedAlbStackName}-LoadBalancerFullName
+      Statistic: Minimum
+      Period: 60
+      EvaluationPeriods: 3
+      DatapointsToAlarm: 3
+      Threshold: 1
+      ComparisonOperator: LessThanThreshold
+      TreatMissingData: breaching
+      AlarmActions: [!Ref AlarmsTopic]
+      OKActions: [!Ref AlarmsTopic]
+
+  AdminNoHealthyTargetsAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Metadata:
+      com.aws.cloudformation.Context:
+        why: >-
+          Five minutes, not three: the admin service stops its one task before
+          starting the next, so every deploy has a short gap that should not
+          page anyone.
+    Properties:
+      AlarmName: !Sub ${Name}-admin-no-healthy-targets
+      AlarmDescription: >-
+        The admin service has had no healthy task for 5 minutes. The admin UI
+        is down and background jobs, including score passback to Canvas, are
+        not running.
+      Namespace: AWS/ApplicationELB
+      MetricName: HealthyHostCount
+      Dimensions:
+        - Name: TargetGroup
+          Value: !GetAtt AdminTargetGroup.TargetGroupFullName
+        - Name: LoadBalancer
+          Value:
+            Fn::ImportValue: !Sub ${SharedAlbStackName}-LoadBalancerFullName
+      Statistic: Minimum
+      Period: 60
+      EvaluationPeriods: 5
+      DatapointsToAlarm: 5
+      Threshold: 1
+      ComparisonOperator: LessThanThreshold
+      TreatMissingData: breaching
+      AlarmActions: [!Ref AlarmsTopic]
+      OKActions: [!Ref AlarmsTopic]
+
+  AppServerErrorsAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub ${Name}-app-server-errors
+      AlarmDescription: >-
+        The app service returned 10 or more HTTP 5xx responses in 5 minutes.
+        Look for errors in the /ecs log group of the app service.
+      Namespace: AWS/ApplicationELB
+      MetricName: HTTPCode_Target_5XX_Count
+      Dimensions:
+        - Name: TargetGroup
+          Value: !GetAtt AppTargetGroup.TargetGroupFullName
+        - Name: LoadBalancer
+          Value:
+            Fn::ImportValue: !Sub ${SharedAlbStackName}-LoadBalancerFullName
+      Statistic: Sum
+      Period: 300
+      EvaluationPeriods: 1
+      Threshold: 10
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref AlarmsTopic]
+      OKActions: [!Ref AlarmsTopic]
+
+  AdminServerErrorsAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub ${Name}-admin-server-errors
+      AlarmDescription: >-
+        The admin service returned 10 or more HTTP 5xx responses in 5 minutes.
+        Look for errors in the /ecs log group of the admin service.
+      Namespace: AWS/ApplicationELB
+      MetricName: HTTPCode_Target_5XX_Count
+      Dimensions:
+        - Name: TargetGroup
+          Value: !GetAtt AdminTargetGroup.TargetGroupFullName
+        - Name: LoadBalancer
+          Value:
+            Fn::ImportValue: !Sub ${SharedAlbStackName}-LoadBalancerFullName
+      Statistic: Sum
+      Period: 300
+      EvaluationPeriods: 1
+      Threshold: 10
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref AlarmsTopic]
+      OKActions: [!Ref AlarmsTopic]
+
+  AppMemoryAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub ${Name}-app-memory-high
+      AlarmDescription: >-
+        The app service has averaged over 90 percent of its task memory limit
+        for 15 minutes. A task that reaches the limit is killed and restarted.
+        Raise TASK_MEMORY and NODE_MAX_OLD_SPACE_SIZE, or add tasks.
+      Namespace: AWS/ECS
+      MetricName: MemoryUtilization
+      Dimensions:
+        - { Name: ClusterName, Value: !Ref Cluster }
+        - { Name: ServiceName, Value: !Sub '${Name}-app' }
+      Statistic: Average
+      Period: 300
+      EvaluationPeriods: 3
+      DatapointsToAlarm: 3
+      Threshold: 90
+      ComparisonOperator: GreaterThanThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref AlarmsTopic]
+      OKActions: [!Ref AlarmsTopic]
+
+  AdminMemoryAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub ${Name}-admin-memory-high
+      AlarmDescription: >-
+        The admin service has averaged over 90 percent of its task memory
+        limit for 15 minutes. A task that reaches the limit is killed and
+        restarted, interrupting background jobs.
+      Namespace: AWS/ECS
+      MetricName: MemoryUtilization
+      Dimensions:
+        - { Name: ClusterName, Value: !Ref Cluster }
+        - { Name: ServiceName, Value: !Sub '${Name}-admin' }
+      Statistic: Average
+      Period: 300
+      EvaluationPeriods: 3
+      DatapointsToAlarm: 3
+      Threshold: 90
+      ComparisonOperator: GreaterThanThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref AlarmsTopic]
+      OKActions: [!Ref AlarmsTopic]
+
+  DatabaseCapacityAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub ${Name}-database-capacity-high
+      AlarmDescription: >-
+        The Aurora cluster has averaged 90 percent or more of its maximum
+        capacity for 15 minutes and cannot scale much further. Raise
+        MaxCapacity on the database stack, or look for slow queries in the
+        PostgreSQL log.
+      Namespace: AWS/RDS
+      MetricName: ACUUtilization
+      Dimensions:
+        - { Name: DBClusterIdentifier, Value: !Ref DatabaseClusterIdentifier }
+      Statistic: Average
+      Period: 300
+      EvaluationPeriods: 3
+      DatapointsToAlarm: 3
+      Threshold: 90
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref AlarmsTopic]
+      OKActions: [!Ref AlarmsTopic]
+
 Outputs:
   RepositoryName:
     Description: aws.env ECR_REPOSITORY
@@ -620,6 +852,9 @@ Outputs:
     Value: !Ref SmtpUser
   MailEventsTopicArn:
     Value: !Ref MailEventsTopic
+  AlarmsTopicArn:
+    Description: SNS topic that receives every alarm of this stack.
+    Value: !Ref AlarmsTopic
   MailDkimRecord1:
     Description: CNAME name and value, DNS only.
     Value: !Sub '${MailIdentity.DkimDNSTokenName1} CNAME ${MailIdentity.DkimDNSTokenValue1}'
