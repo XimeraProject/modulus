@@ -16,7 +16,10 @@
       "!**/.nitro",
       "!**/.tanstack",
       "!**/pnpm-lock.yaml",
-      "!**/postgres/data"
+      "!**/postgres/data",
+      // Personal Claude Code settings: ignored by contributors' global gitignore,
+      // which Biome's vcs integration does not read.
+      "!**/.claude/settings.local.json"
     ]
   },
   "formatter": {
