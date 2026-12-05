@@ -15,7 +15,7 @@ Modulus is operated by the Ximera team in the Department of Mathematics at The O
 
 ## Summary
 
-- Modulus runs no analytics, advertising, or tracking, and loads nothing from third parties.
+- Modulus runs no analytics, advertising, or tracking. The only third-party service a browser contacts is Google reCAPTCHA, on the sign-in and sign-up pages.
 - If you only read the public pages, Modulus does not ask who you are. The web server keeps a technical log, described below, for security and troubleshooting.
 - If you use Modulus through Carmen, it stores your name, your email address, and your progress on Ximera activities, so that your score can reach the Carmen gradebook.
 - Ximera activity pages never receive your email address, your student ID, or your Carmen gradebook data.
@@ -25,7 +25,7 @@ Modulus is operated by the Ximera team in the Department of Mathematics at The O
 
 ### When you visit the public pages
 
-Modulus does not use analytics or tracking technologies, and it sets no cookie unless you change the language. See [Cookies](/cookies).
+Modulus does not use analytics or tracking technologies on the public pages, and it sets no cookie unless you change the language. See [Cookies](/cookies).
 
 Like most web servers, the server writes a log entry for each request. An entry holds the Internet Protocol (IP) address the request came from, the date and time, the page requested, the page that linked to it, and the browser's description of itself. These logs are used to keep the service secure and to diagnose faults. They are not used to build a profile of any visitor, and they are deleted after 90 days.
 
@@ -55,6 +55,12 @@ Carmen includes other details in the launch message, such as your Carmen login n
 ### When you sign in
 
 Modulus records the date and time of each sign-in, the method used, and whether it succeeded. For a sign-in with a password it also records the IP address. For a launch from Carmen it does not.
+
+### When you use the sign-in or sign-up page
+
+The sign-in and sign-up pages are protected by Google reCAPTCHA, which helps stop automated programs from guessing passwords and creating fake accounts. When you open one of those pages, your browser loads a script from Google. Google receives your IP address and information about your browser and device, and about how you interact with the page, and may set a cookie. Google returns a score that tells Modulus how likely the attempt is to come from a person. Modulus uses that score only to decide whether to accept the attempt.
+
+reCAPTCHA is not loaded on the public pages and is not used when you open an activity from Carmen. Google's use of this information is covered by the [Google Privacy Policy](https://policies.google.com/privacy) and [Terms of Service](https://policies.google.com/terms).
 
 ### If you create an account directly
 
@@ -90,7 +96,7 @@ Modulus does not use your information for advertising or marketing, and it does 
 
 **Administrators.** The staff who operate this installation can see account and progress records in order to support it.
 
-**Service providers.** This installation is hosted on Amazon Web Services in the United States, and account emails are sent through Amazon Simple Email Service. These providers process data on the University's behalf and may not use it for their own purposes.
+**Service providers.** This installation is hosted on Amazon Web Services in the United States, and account emails are sent through Amazon Simple Email Service. These providers process data on the University's behalf and may not use it for their own purposes. Google provides reCAPTCHA on the sign-in and sign-up pages and handles the information it collects there under its own privacy policy, as described above.
 
 **When the law requires it.** Ohio State is a public institution, and its records may be subject to the Ohio Public Records Act. Student education records are protected from release under that Act by the Family Educational Rights and Privacy Act (FERPA). The University may also disclose information when a court order or other law requires it.
 

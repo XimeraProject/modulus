@@ -9,7 +9,7 @@ summary: "The cookies the OSU installation of Modulus sets, and what each one is
 
 Last updated: December 6, 2026
 
-This page lists every cookie that the Ohio State University installation of Modulus at [osu-app.modulus-learning.org](https://osu-app.modulus-learning.org/) sets in your browser, and what each one is for. Modulus sets only the cookies it needs to sign you in securely and to remember your language. It sets no advertising, analytics, or tracking cookies, and no third party sets cookies through this site.
+This page lists every cookie that the Ohio State University installation of Modulus at [osu-app.modulus-learning.org](https://osu-app.modulus-learning.org/) sets in your browser, and what each one is for. Modulus sets only the cookies it needs to sign you in securely and to remember your language. It sets no advertising, analytics, or tracking cookies. The only third-party cookie comes from Google reCAPTCHA, which protects the sign-in and sign-up pages.
 
 ## What cookies are
 
@@ -29,7 +29,7 @@ If you only read the public pages, Modulus sets no cookie unless you change the 
 
 The sign-in and launch cookies are strictly necessary: without them Modulus cannot tell who you are or pass your score to the Carmen gradebook. They are marked `HttpOnly`, so scripts on the page cannot read them, and `Secure`, so your browser sends them only over an encrypted connection. The `lng` cookie is a preference cookie and holds only `en` or `es`.
 
-Because these cookies are either strictly necessary or record a choice you made, Modulus does not show a cookie banner.
+Because these cookies are either strictly necessary or record a choice you made, Modulus does not show a cookie banner. The reCAPTCHA cookie described below is also used only for security.
 
 ### Cookies and Carmen
 
@@ -50,13 +50,23 @@ Modulus also keeps two values in your browser's own storage. Neither is sent to 
 
 On a Ximera activity page, the Modulus agent stores `modulus_activity_context` and `modulus_oauth_session` in that page's browser storage. They hold the course term the activity was opened for and the temporary values that connect the activity to Modulus. They hold no email address, password, or student ID.
 
-## Analytics and third parties
+## Google reCAPTCHA
 
-This installation runs no analytics and loads no third-party scripts, fonts, advertising, or social media widgets. Fonts are served from this site.
+The sign-in and sign-up pages are protected by Google reCAPTCHA, which helps tell people apart from automated programs that guess passwords or create fake accounts. Those pages load a script from Google, and Google may set this cookie:
+
+| Cookie | Set by | Purpose | Expires |
+| --- | --- | --- | --- |
+| `_GRECAPTCHA` | Google | Lets reCAPTCHA assess whether a sign-in or sign-up attempt comes from a person. | After about 6 months. |
+
+reCAPTCHA is not loaded on the public pages, and it is not used when you open an activity from Carmen, so most learners never meet it. Google's use of the information reCAPTCHA collects is covered by the [Google Privacy Policy](https://policies.google.com/privacy) and [Terms of Service](https://policies.google.com/terms). The [Privacy Policy](/privacy-policy) says more about what is sent to Google.
+
+## Analytics and other third parties
+
+This installation runs no analytics. Apart from reCAPTCHA on the sign-in and sign-up pages, it loads no third-party scripts, fonts, advertising, or social media widgets. Fonts are served from this site.
 
 ## Your choices
 
-You can delete or block cookies in your browser's settings. If you block the sign-in cookies, you will not be able to sign in or open activities from Carmen. If you delete the `lng` cookie, the site returns to the language your browser asks for.
+You can delete or block cookies in your browser's settings. If you block the sign-in cookies, you will not be able to sign in or open activities from Carmen. If you block the reCAPTCHA script or its cookie, you may not be able to sign in or sign up with a password. If you delete the `lng` cookie, the site returns to the language your browser asks for.
 
 ## Related pages
 
