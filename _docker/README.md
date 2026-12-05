@@ -112,8 +112,8 @@ as DNS-only (unproxied):
 - **ECS cluster** on the EC2 launch type: an Auto Scaling group of Graviton
   instances (for example `t4g`, `m7g`, `c7g`) from the ECS-optimized Amazon
   Linux 2023 ARM64 AMI, as a capacity provider (`ECS_CAPACITY_PROVIDER`). The
-  launch template reads the AMI's public SSM parameter so new instances pick up
-  the current recommended image:
+  stack takes the AMI from its public SSM parameter, resolved each time the
+  stack is updated (see Patching the container instances):
   `/aws/service/ecs/optimized-ami/amazon-linux-2023/arm64/recommended/image_id`.
   The instances' user data joins the cluster with
   `echo ECS_CLUSTER=<cluster> >> /etc/ecs/ecs.config`. Size instance memory
@@ -235,21 +235,6 @@ directory that is removed on exit, and print key names, never values.
 Registering the tool in Canvas comes after this and needs OSU's Canvas
 administrators.
 
-### Later changes
-
-- **A new release:** build, push, deploy. `deploy.sh` runs the database
-  upgrade before it touches the services and stops if the upgrade fails.
-- **Rolling back:** update each service to its previous task definition
-  revision (`aws ecs update-service --task-definition <family>:<revision>`).
-  A release script that has been applied to the database is not undone.
-- **Rotating the SMTP credential:** run `smtp-credentials.sh` again (the IAM
-  user can hold two keys), deploy so the tasks read the new secret, then delete
-  the old key with the command the script printed.
-- **Changing a secret value:** tasks read the secret when they start, so a
-  change takes effect at the next deploy or task restart.
-- **OAuth sign-in:** put the client IDs and secrets in the four `OAUTH_*` keys
-  once the final domain is settled, and redeploy.
-
 ### Reaching the database through Session Manager
 
 The cluster has no public endpoint and its security group admits only the
@@ -292,6 +277,299 @@ differ from connecting directly:
   RDS-managed secret (the stack output `MasterSecretArn`). `admin-user-create.sh`
   takes the application's connection string from the application secret and
   points it at the tunnel.
+
+## Operations
+
+The commands here assume the profile and Region are set
+(`export AWS_PROFILE=osu AWS_REGION=us-east-2`) and a current `aws login`
+session. Those that only read were run against the live installation; the
+ones marked *not yet exercised* follow the AWS documentation but have not
+been needed here.
+
+### Releases, rollback and credentials
+
+- **A new release:** build, push, deploy. `deploy.sh` runs the database
+  upgrade before it touches the services and stops if the upgrade fails.
+- **Rolling back:** update each service to its previous task definition
+  revision
+  (`aws ecs update-service --cluster osu-modulus --service <service> --task-definition <family>:<revision>`).
+  `modulus db` has no downgrade: a release script that has been applied stays
+  applied.
+- **Rotating the SMTP credential:** run `smtp-credentials.sh` again (the IAM
+  user can hold two keys), deploy so the tasks read the new secret, then delete
+  the old key with the command the script printed.
+- **Changing a secret value:** tasks read the secret when they start, so a
+  change takes effect at the next deploy or task restart
+  (`aws ecs update-service --cluster osu-modulus --service <service> --force-new-deployment`).
+- **OAuth sign-in:** put the client IDs and secrets in the four `OAUTH_*` keys
+  once the final domain is settled, and redeploy.
+- **Database passwords:** RDS rotates the master password itself, every 7
+  days, in its own secret; nothing reads it but the setup scripts. The
+  application role's password is not rotated and no script does it yet: it
+  means `ALTER ROLE osu_modulus_app PASSWORD ...` through the tunnel, the new
+  connection string in the secret, and a restart of both services, with
+  failed connections in between.
+
+### Logs
+
+| Log group | What is in it | Kept |
+| --- | --- | --- |
+| `/ecs/osu-modulus-app` | The app service: nginx access lines, and Node's JSON lines, which carry a `request_id`. | 90 days |
+| `/ecs/osu-modulus-admin` | The admin service, the background jobs, and every `db upgrade` task. | 90 days |
+| `/aws/rds/cluster/osu-modulus/postgresql` | PostgreSQL's log, including statements slower than one second. | 90 days |
+| `/aws/ecs/containerinsights/osu-modulus/performance` | Container Insights metrics data, written by ECS. | 1 day |
+
+```sh
+aws logs tail /ecs/osu-modulus-app --since 1h --follow
+aws logs tail /ecs/osu-modulus-admin --since 30m --filter-pattern '?error ?Error ?ERROR'
+```
+
+For anything beyond tailing, use CloudWatch Logs Insights in the console.
+
+### When a deploy fails
+
+- **The upgrade task failed.** `deploy.sh` stops before the services change,
+  so the previous release keeps running. The error is in
+  `/ecs/osu-modulus-admin`.
+- **The services did not stabilise.** Read the service events and, for tasks
+  that stopped, the reason:
+
+  ```sh
+  aws ecs describe-services --cluster osu-modulus \
+    --services osu-modulus-app osu-modulus-admin \
+    --query 'services[].events[:10].[createdAt,message]' --output text
+  aws ecs list-tasks --cluster osu-modulus --desired-status STOPPED
+  aws ecs describe-tasks --cluster osu-modulus --tasks <task ARN> \
+    --query 'tasks[].[stoppedReason,containers[].reason,containers[].exitCode]'
+  ```
+
+  A task that exits at boot has usually failed configuration validation, and
+  its log names the missing or invalid setting. A task that starts and is then
+  replaced is failing the health check; check the target group:
+
+  ```sh
+  aws elbv2 describe-target-health --target-group-arn "$(aws elbv2 \
+    describe-target-groups --names osu-modulus-app \
+    --query 'TargetGroups[0].TargetGroupArn' --output text)"
+  ```
+
+- **The circuit breaker.** Both services were created with the deployment
+  circuit breaker and rollback on, so ECS returns a service to its last
+  working revision by itself when new tasks keep failing. `deploy.sh` then
+  reports that the services did not stabilise.
+
+### Getting inside
+
+There is no SSH, and ECS Exec is not enabled on the services. Open a shell on
+the container instance with Session Manager, then use Docker there
+(*not yet exercised*):
+
+```sh
+aws ssm start-session --target <container instance ID>
+sudo docker ps                                  # on the instance
+sudo docker exec -it <container ID> sh
+```
+
+For a `psql` session, open the tunnel as described under
+[Reaching the database through Session Manager](#reaching-the-database-through-session-manager)
+and connect as the master user. This form takes the password from the
+RDS-managed secret without printing it:
+
+```sh
+PGPASSWORD="$(aws secretsmanager get-secret-value --secret-id <MasterSecretArn> \
+  --query SecretString --output text \
+  | python3 -c 'import json,sys; print(json.load(sys.stdin)["password"])')" \
+  psql "host=localhost port=15432 dbname=osu_modulus user=modulus_admin sslmode=require"
+```
+
+That user can change anything. Learner records live in this database, so read
+only what the task needs and keep query output out of tickets and chats.
+
+### Scaling
+
+- **App tasks:**
+  `aws ecs update-service --cluster osu-modulus --service osu-modulus-app --desired-count <n>`.
+  A later deploy keeps the count. The capacity provider adds container
+  instances when tasks do not fit, up to the stack's `MaxInstances`.
+- **Admin tasks:** always one. A second would run the background jobs twice.
+- **Container instances:** `InstanceType` and `MaxInstances` are parameters of
+  the `osu-modulus` stack. A new instance type reaches the running instance
+  only through an instance refresh (below). Task size is `TASK_CPU`,
+  `TASK_MEMORY` and `NODE_MAX_OLD_SPACE_SIZE` in `aws.env`, applied at the
+  next deploy.
+- **Database:** `MinCapacity` and `MaxCapacity` (Aurora capacity units) are
+  parameters of the `osu-modulus-db` stack. Aurora scales between them by
+  itself and a change to the range does not restart the database.
+
+### Database backup and recovery
+
+Aurora keeps continuous backups for 7 days (`BackupRetentionDays`) and takes a
+daily snapshot in the 07:00-08:00 UTC window. The restorable range is:
+
+```sh
+aws rds describe-db-clusters --db-cluster-identifier osu-modulus \
+  --query 'DBClusters[0].[EarliestRestorableTime,LatestRestorableTime]'
+```
+
+A restore never overwrites the cluster: it creates a new one beside it
+(*not yet exercised*). In outline:
+
+1. `aws rds restore-db-cluster-to-point-in-time` from `osu-modulus` to a new
+   cluster identifier, with the same subnet group, security group and
+   Serverless v2 capacity range, and either `--restore-to-time` or
+   `--use-latest-restorable-time`.
+2. `aws rds create-db-instance --db-instance-class db.serverless --engine aurora-postgresql`
+   in the new cluster; a restored cluster has no instances.
+3. Check the data through the tunnel, pointed at the new endpoint.
+4. Change the host in `POSTGRES_CONNECTION_STRING` and restart both services.
+   The roles and their passwords come across with the data.
+
+The restored cluster is outside CloudFormation. Bring it under the
+`osu-modulus-db` stack (a resource import) or plan to move back, and take a
+manual snapshot first if there is any doubt:
+`aws rds create-db-cluster-snapshot --db-cluster-identifier osu-modulus --db-cluster-snapshot-identifier <name>`.
+
+### Patching the container instances
+
+The image's own packages are refreshed by every build (`node:lts-slim` and
+`apt-get`). The container instance is separate: the stack resolves the
+ECS-optimized AMI when it is updated, not when an instance launches, and a
+running instance keeps the AMI it started with. To move to the current AMI
+(*not yet exercised*):
+
+1. Update the `osu-modulus` stack (see below). If the recommended AMI has
+   changed, the change set shows a new launch template version.
+2. Replace the instance, launching the new one before the old one goes:
+
+   ```sh
+   aws autoscaling start-instance-refresh --auto-scaling-group-name osu-modulus-ecs \
+     --preferences '{"MinHealthyPercentage":100,"MaxHealthyPercentage":200}'
+   aws autoscaling describe-instance-refreshes --auto-scaling-group-name osu-modulus-ecs
+   ```
+
+   ECS drains the old instance and restarts its tasks on the new one. The app
+   service keeps a task running throughout; the admin service, which never
+   runs two tasks, is unavailable while its task moves.
+
+Aurora applies minor engine versions and patches in its maintenance window,
+Sunday 08:30-09:30 UTC.
+
+### Alarms
+
+The `osu-modulus` stack defines seven CloudWatch alarms and the SNS topic they
+notify. Before this, the only alarms in the account were the two
+`TargetTracking-osu-modulus-ecs-*` alarms that ECS managed scaling creates for
+itself; leave those alone.
+
+**Notification topic**
+
+| | |
+| --- | --- |
+| Topic | `osu-modulus-alarms` (stack output `AlarmsTopicArn`) |
+| Subscriber | One email subscription, to the stack parameter `AlarmNotificationEmail` (`info@modulus-learning.org`). SNS sends a confirmation link when the subscription is created; nothing is delivered until it is followed. |
+| Who may publish | CloudWatch alarms of this account whose name starts with `osu-modulus-`, and nothing else. |
+| When it sends | When an alarm fires, and again when it returns to OK. |
+| Encryption | None. CloudWatch alarms cannot publish to a topic encrypted with the AWS managed SNS key, only with a customer managed key. Messages carry resource names, metric values and the account ID, and no learner data. |
+
+Bounce and complaint notifications from SES go to a different topic,
+`osu-modulus-ses-events`.
+
+**Alarms**
+
+| Alarm | Metric | Fires when | Missing data counts as |
+| --- | --- | --- | --- |
+| `osu-modulus-app-no-healthy-targets` | `AWS/ApplicationELB` `HealthyHostCount`, app target group, minimum per minute | Below 1 for 3 minutes in a row | Failing |
+| `osu-modulus-admin-no-healthy-targets` | `AWS/ApplicationELB` `HealthyHostCount`, admin target group, minimum per minute | Below 1 for 5 minutes in a row | Failing |
+| `osu-modulus-app-server-errors` | `AWS/ApplicationELB` `HTTPCode_Target_5XX_Count`, app target group, sum over 5 minutes | 10 or more in one 5-minute period | Healthy |
+| `osu-modulus-admin-server-errors` | `AWS/ApplicationELB` `HTTPCode_Target_5XX_Count`, admin target group, sum over 5 minutes | 10 or more in one 5-minute period | Healthy |
+| `osu-modulus-app-memory-high` | `AWS/ECS` `MemoryUtilization`, service `osu-modulus-app`, 5-minute average | Above 90% for 3 periods in a row (15 minutes) | Healthy |
+| `osu-modulus-admin-memory-high` | `AWS/ECS` `MemoryUtilization`, service `osu-modulus-admin`, 5-minute average | Above 90% for 3 periods in a row (15 minutes) | Healthy |
+| `osu-modulus-database-capacity-high` | `AWS/RDS` `ACUUtilization`, cluster `osu-modulus` (parameter `DatabaseClusterIdentifier`), 5-minute average | 90% or more for 3 periods in a row (15 minutes) | Healthy |
+
+What each one means, and where to start:
+
+- **No healthy targets.** No task of that service is passing the load
+  balancer's health check. For the app, learners cannot reach the site; for
+  admin, the admin UI is down and background jobs, including score passback to
+  Canvas, have stopped. The admin window is 5 minutes because that service
+  stops its one task before starting the next, so every deploy has a short gap.
+  Start with the service events and stopped tasks, as under When a deploy
+  fails.
+- **Server errors.** The service itself answered with HTTP 5xx. The 5xx metric
+  only exists when there are errors, which is why missing data counts as
+  healthy. Start with errors in the service's log group.
+- **Memory high.** Memory is measured against the task's hard limit
+  (`TASK_MEMORY`); a task that reaches it is killed and restarted. Raise
+  `TASK_MEMORY` and `NODE_MAX_OLD_SPACE_SIZE` in `aws.env` and deploy, or add
+  app tasks.
+- **Database capacity high.** Aurora is close to `MaxCapacity` and cannot scale
+  much further. Raise `MaxCapacity` on the `osu-modulus-db` stack, or look for
+  slow statements in the PostgreSQL log.
+
+The thresholds are in `aws/osu-modulus.yaml`; change them there and update the
+stack. The ECS services are created by `deploy.sh`, so the template names them
+by convention (`<Name>-app`, `<Name>-admin`) rather than by reference.
+
+```sh
+aws cloudwatch describe-alarms --alarm-name-prefix osu-modulus- \
+  --query 'MetricAlarms[].[AlarmName,StateValue]' --output text
+```
+
+To check that notifications arrive, force one alarm into the alarm state; it
+returns to its real state at the next evaluation:
+
+```sh
+aws cloudwatch set-alarm-state --alarm-name osu-modulus-app-memory-high \
+  --state-value ALARM --state-reason 'Notification test'
+```
+
+Not covered: the shared load balancer's own errors, SES bounce and complaint
+rates (SES emails each bounce to the mail topic instead), certificate expiry
+(ACM renews by itself while the validation records stay in DNS), and the
+container instance's disk.
+
+### Mail upkeep
+
+A hard bounce or a complaint puts the address on the SES suppression list, and
+later mail to it is dropped without being sent; the notification email says
+which address. To look, and to remove an address once its owner has fixed the
+mailbox:
+
+```sh
+aws sesv2 list-suppressed-destinations
+aws sesv2 get-suppressed-destination --email-address <address>
+aws sesv2 delete-suppressed-destination --email-address <address>
+```
+
+Sending quota and the account's standing are in `aws sesv2 get-account`. SES
+reviews accounts whose bounce rate passes 5% or complaint rate passes 0.1%.
+
+### Updating a stack
+
+Edit the template, check it with `cfn-lint`, and review a change set before
+anything changes. Parameters keep their current values unless overridden:
+
+```sh
+aws cloudformation deploy --stack-name osu-modulus \
+  --template-file _docker/aws/osu-modulus.yaml \
+  --capabilities CAPABILITY_NAMED_IAM --tags Project=osu-modulus \
+  --no-execute-changeset
+aws cloudformation describe-change-set --change-set-name <ARN printed above> \
+  --query 'Changes[].ResourceChange.[Action,LogicalResourceId,Replacement]' --output text
+aws cloudformation execute-change-set --change-set-name <ARN>
+aws cloudformation wait stack-update-complete --stack-name osu-modulus
+```
+
+Pass the stack's existing tags every time. `deploy` replaces the stack's tags
+with the ones given, so leaving `--tags` off removes the tag and the change set
+then modifies every resource in the stack. `osu-modulus` carries
+`Project=osu-modulus` and `math-shared-alb` carries `Project=math-shared`; the
+other two stacks have none
+(`aws cloudformation describe-stacks --stack-name <stack> --query 'Stacks[0].Tags'`).
+A change set should list only what you meant to change. Look for
+`Replacement` = `True` before executing: replacing the cluster, a target group
+or the secret is never routine. After the `osu-modulus` stack
+changes an output, update `aws.env` to match.
 
 ## Shutdown Timing
 
