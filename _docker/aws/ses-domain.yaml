@@ -1,0 +1,81 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: >-
+  Shared Amazon SES sending domain. One verified domain identity with Easy
+  DKIM (2048-bit) and a custom MAIL FROM subdomain, for any application in this
+  account that sends from the domain. Applications keep their own SMTP
+  credentials, configuration sets and bounce handling in their own stacks;
+  this stack holds no application resources.
+
+Metadata:
+  com.aws.cloudformation.Context:
+    why: >-
+      Deploy one stack per sending domain (for example ses-modulus-learning-org)
+      so the identity outlives any application stack, as the shared ALB does.
+      Verifying the domain lets applications send from any address at it or at
+      its subdomains without verifying each address.
+    must: >-
+      DNS is at Cloudflare, not Route 53. After creation, add the three DKIM
+      CNAMEs and the MAIL FROM MX and TXT records from the outputs there, DNS
+      only (not proxied), and a DMARC record if the domain has none. Sending is
+      account-wide and starts in the SES sandbox; production access is a
+      separate, reviewed account request that this stack cannot make.
+
+Parameters:
+  Domain:
+    Type: String
+    Default: modulus-learning.org
+    AllowedPattern: '^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,}$'
+    Description: Sending domain to verify.
+  MailFromDomain:
+    Type: String
+    AllowedPattern: '^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,}$'
+    Description: >-
+      Custom MAIL FROM (Return-Path) subdomain of Domain, such as
+      mail.modulus-learning.org. It must carry no other MX record and is not
+      used to send or receive mail itself.
+
+Resources:
+  DomainIdentity:
+    Type: AWS::SES::EmailIdentity
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Metadata:
+      com.aws.cloudformation.Context:
+        why: >-
+          Retained so that deleting or replacing this stack never drops the
+          verified identity, its DKIM keys or the DNS that points at them.
+        must: >-
+          If the identity is ever deleted by hand, remove its DKIM CNAMEs from
+          DNS so they do not dangle.
+    Properties:
+      EmailIdentity: !Ref Domain
+      DkimAttributes:
+        SigningEnabled: true
+      DkimSigningAttributes:
+        NextSigningKeyLength: RSA_2048_BIT
+      MailFromAttributes:
+        MailFromDomain: !Ref MailFromDomain
+        BehaviorOnMxFailure: USE_DEFAULT_VALUE
+      FeedbackAttributes:
+        EmailForwardingEnabled: true
+
+Outputs:
+  DomainIdentity:
+    Value: !Ref DomainIdentity
+  DkimRecord1:
+    Description: CNAME name and value, DNS only.
+    Value: !Sub '${DomainIdentity.DkimDNSTokenName1} CNAME ${DomainIdentity.DkimDNSTokenValue1}'
+  DkimRecord2:
+    Description: CNAME name and value, DNS only.
+    Value: !Sub '${DomainIdentity.DkimDNSTokenName2} CNAME ${DomainIdentity.DkimDNSTokenValue2}'
+  DkimRecord3:
+    Description: CNAME name and value, DNS only.
+    Value: !Sub '${DomainIdentity.DkimDNSTokenName3} CNAME ${DomainIdentity.DkimDNSTokenValue3}'
+  MailFromMxRecord:
+    Description: The only MX record on the MAIL FROM subdomain.
+    Value: !Sub '${MailFromDomain} MX 10 feedback-smtp.${AWS::Region}.amazonses.com'
+  MailFromSpfRecord:
+    Value: !Sub '${MailFromDomain} TXT "v=spf1 include:amazonses.com ~all"'
+  SmtpEndpoint:
+    Description: SES SMTP host for applications in this Region (port 465 TLS or 587 STARTTLS).
+    Value: !Sub email-smtp.${AWS::Region}.amazonaws.com
