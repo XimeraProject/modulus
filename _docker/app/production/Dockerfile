@@ -77,6 +77,13 @@ ENV NODE_ENV=production
 # (80 s). The ECS container stopTimeout must outlast stopwaitsecs.
 ENV SERVER_SHUTDOWN_TIMEOUT=25
 
+# Amazon RDS certificate authorities, so pg can verify the Aurora server
+# certificate (POSTGRES_CONNECTION_STRING uses sslmode=verify-full). Node adds
+# these to its default trust store. Source:
+# https://truststore.pki.rds.amazonaws.com/global/global-bundle.pem
+COPY _docker/app/rds-global-bundle.pem /etc/ssl/rds/global-bundle.pem
+ENV NODE_EXTRA_CA_CERTS=/etc/ssl/rds/global-bundle.pem
+
 RUN set -eux; \
   mkdir -p /var/run/nginx-cache; \
   chown -R nginx:nginx /app /run /var/lib/nginx /var/log/nginx /var/run/nginx-cache

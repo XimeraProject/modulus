@@ -11,6 +11,8 @@ postgres
 uploads
 _docker/aws
 *.pem
+# Public Amazon RDS CA bundle, copied into the final image.
+!_docker/app/rds-global-bundle.pem
 keys.env
 
 # .env (public VITE_* values) is needed by the build; local secrets are not.

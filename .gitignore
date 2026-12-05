@@ -16,6 +16,8 @@
 # misc
 .DS_Store
 *.pem
+# Public Amazon RDS CA bundle baked into the image (not a key).
+!_docker/app/rds-global-bundle.pem
 *.tsbuildinfo
 todos.json
 
