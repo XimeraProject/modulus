@@ -8,12 +8,6 @@
       "port": 3000
     },
     {
-      "name": "devlti",
-      "runtimeExecutable": "pnpm",
-      "runtimeArgs": ["devlti"],
-      "port": 3000
-    },
-    {
       "name": "postgres",
       "runtimeExecutable": "bash",
       "runtimeArgs": ["-c", "./postgres/postgres.sh up"],

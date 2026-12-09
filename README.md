@@ -46,9 +46,20 @@ The database runs from `postgres/docker-compose.yml`. `./postgres/postgres.sh
 
 ### Testing LTI Launches Locally
 
-Canvas will not launch against plain HTTP. `pnpm devlti` serves HTTPS on
-`modulus.infonomic.local`; it needs `certs/local.key` and `certs/local.crt`
-(gitignored) and a matching `/etc/hosts` entry.
+Canvas will not launch against plain HTTP, so `pnpm dev` can serve HTTPS on a
+local hostname instead. Set these in `.env.local` (see `.env.example`):
+
+```sh
+DEV_HTTPS=true
+DEV_HOST=modulus.local                # optional
+DEV_HTTPS_KEY=./certs/local.key       # optional; this is the default
+DEV_HTTPS_CERT=./certs/local.crt      # optional; this is the default
+```
+
+Generate the key and certificate (`certs/` is gitignored) and add the host to
+`/etc/hosts`. If the certificate comes from a local certificate authority,
+export `NODE_EXTRA_CA_CERTS` pointing at its certificate so the server trusts
+its own URL. Without these settings, `pnpm dev` serves http://localhost:3000.
 
 ## Configuration
 
@@ -128,7 +139,7 @@ skill (`.agents/skills/`).
 
 | Command | Does |
 | --- | --- |
-| `pnpm dev` / `pnpm devlti` | Development server on port 3000 (HTTP / HTTPS). |
+| `pnpm dev` | Development server on port 3000 (HTTPS when `DEV_HTTPS=true` in `.env.local`). |
 | `pnpm build` | Production build into `.output/`. |
 | `pnpm start`, `start:frontend`, `start:admin` | Serve the build with `.env` and `.env.local`. |
 | `pnpm typecheck` | TypeScript, no emit. |

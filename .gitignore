@@ -6,7 +6,7 @@
 /.nitro/
 /.tanstack/
 
-# local HTTPS certs for `pnpm devlti`
+# local HTTPS certs for the dev server (see DEV_HTTPS in .env.example)
 /certs/
 
 # local postgres data and dumps

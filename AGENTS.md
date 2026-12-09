@@ -66,9 +66,14 @@ into the client bundle. Everything secret goes in the gitignored `.env.local`;
 never add a secret to `.env`. `pnpm start` serves the built `.output/` with
 `.env` and then `.env.local` loaded.
 
-For LTI work use `pnpm devlti`, which serves HTTPS on `modulus.infonomic.local`
-— Canvas will not launch against plain HTTP. It needs `certs/local.key` and
-`certs/local.crt` (gitignored) and an `/etc/hosts` entry.
+For LTI work, serve HTTPS instead — Canvas will not launch against plain HTTP.
+`vite.config.ts` reads `DEV_HTTPS`, `DEV_HOST`, `DEV_HTTPS_KEY`, and
+`DEV_HTTPS_CERT` from `.env.local` (see `.env.example`), so `pnpm dev` serves
+HTTPS only on a machine that sets them. The key and certificate default to
+`certs/local.key` and `certs/local.crt` (gitignored); generate them and add the
+host (for example `modulus.local`) to `/etc/hosts` first. If the certs come
+from a local certificate authority, export `NODE_EXTRA_CA_CERTS` pointing at
+its certificate so the server trusts its own URL.
 
 ## Commands
 

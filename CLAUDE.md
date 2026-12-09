@@ -29,7 +29,7 @@ linked from the installed packages (`pnpm-*`, gitignored; recreate them with
 Claude reads is `.claude/rules/conventional-commits.md`, a copy of the
 `.agents/` one.
 
-`.claude/launch.json` defines `dev`, `devlti`, `postgres`, and `adminer` run
+`.claude/launch.json` defines `dev`, `postgres`, and `adminer` run
 configurations.
 
 ## Standing Instructions

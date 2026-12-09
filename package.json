@@ -7,7 +7,6 @@
   "scripts": {
     "clean": "rm -rf node_modules .output .nitro .tanstack",
     "dev": "vite dev",
-    "devlti": "cross-env DEV_HTTPS=true NODE_OPTIONS=--use-openssl-ca vite dev --host modulus.infonomic.local",
     "build": "vite build",
     "start": "node --env-file-if-exists=.env --env-file-if-exists=.env.local .output/server/index.mjs",
     "start:frontend": "cross-env DEPLOYMENT_MODE=frontend JOB_QUEUE_ENABLED=false node --env-file-if-exists=.env --env-file-if-exists=.env.local .output/server/index.mjs",
