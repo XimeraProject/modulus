@@ -5,8 +5,6 @@ summary: "The cookies the OSU installation of Modulus sets, and what each one is
 
 # Cookies
 
-**Draft.** This page is awaiting review by The Ohio State University.
-
 Last updated: December 6, 2026
 
 This page lists every cookie that the Ohio State University installation of Modulus at [osu-app.modulus-learning.org](https://osu-app.modulus-learning.org/) sets in your browser, and what each one is for. Modulus sets only the cookies it needs to sign you in securely and to remember your language. It sets no advertising, analytics, or tracking cookies. The only third-party cookie comes from Google reCAPTCHA, which protects the sign-in and sign-up pages.

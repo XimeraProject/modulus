@@ -2,8 +2,6 @@ import { Button, Container, Section } from '@infonomic/uikit/react'
 import { LangLink, Link } from '@modulus-learning/host-tanstack-start/framework/index'
 import type { Locale } from '@modulus-learning/host-tanstack-start/i18n/i18n-config'
 
-import osuBlack from '@/ui/images/osu-black.svg'
-import osuWhite from '@/ui/images/osu-white.svg'
 import { HeroFlow } from './hero-flow'
 
 export function Hero({ lng }: { lng: Locale }) {
@@ -12,21 +10,6 @@ export function Hero({ lng }: { lng: Locale }) {
       <Container className="xl:max-w-[68rem] 2xl:max-w-[74.375rem]">
         <div className="grid items-center gap-14 lg:grid-cols-[5fr_6fr] lg:gap-16">
           <div>
-            <img
-              src={osuBlack}
-              width={140}
-              height={96}
-              alt="The Ohio State University"
-              className="mx-auto mb-10 block dark:hidden"
-            />
-            <img
-              src={osuWhite}
-              width={140}
-              height={96}
-              alt="The Ohio State University"
-              className="mx-auto mb-10 hidden dark:block"
-            />
-
             <h1 className="mb-6 text-balance text-4xl font-semibold leading-[1.08] tracking-tight text-gray-950 md:text-5xl lg:text-[3rem] dark:text-white">
               Modulus for Ximera and Carmen
             </h1>
