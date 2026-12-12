@@ -192,14 +192,14 @@ importers:
         specifier: ^7.1.1
         version: 7.1.1(@date-fns/tz@1.5.0)(@types/react@19.3.3)(postcss@8.5.34)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@modulus-learning/core':
-        specifier: 0.13.2
-        version: 0.13.2(@opentelemetry/api@1.10.0)(supports-color@5.5.0)
+        specifier: 0.13.3
+        version: 0.13.3(@opentelemetry/api@1.10.0)(supports-color@5.5.0)
       '@modulus-learning/host-tanstack-start':
-        specifier: 0.13.2
-        version: 0.13.2(@date-fns/tz@1.5.0)(@google-cloud/recaptcha-enterprise@7.3.0(supports-color@5.5.0))(@opentelemetry/api@1.10.0)(@standard-schema/spec@1.1.0)(@tanstack/react-router@1.170.46(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@tanstack/react-start@1.170.0(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(rolldown@1.3.4)(supports-color@5.5.0)(vite@8.4.1(@types/node@26.6.11)(jiti@2.7.0)))(@tanstack/router-core@1.171.39)(@types/react@19.3.3)(argon2@0.45.2)(bcrypt@6.0.0)(date-fns@4.4.0)(googleapis@191.0.0(supports-color@5.5.0))(nitro@3.0.261103-rc)(pg@8.23.1)(pino@10.4.0)(postcss@8.5.34)(react-dom@19.3.1(react@19.3.1))(react-is@19.3.1)(react@19.3.1)(redux@5.0.1)(supports-color@5.5.0)(vite@8.4.1(@types/node@26.6.11)(jiti@2.7.0))
+        specifier: 0.13.3
+        version: 0.13.3(@date-fns/tz@1.5.0)(@google-cloud/recaptcha-enterprise@7.3.0(supports-color@5.5.0))(@opentelemetry/api@1.10.0)(@standard-schema/spec@1.1.0)(@tanstack/react-router@1.170.46(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@tanstack/react-start@1.170.0(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(rolldown@1.3.4)(supports-color@5.5.0)(vite@8.4.1(@types/node@26.6.11)(jiti@2.7.0)))(@tanstack/router-core@1.171.39)(@types/react@19.3.3)(argon2@0.45.2)(bcrypt@6.0.0)(date-fns@4.4.0)(googleapis@191.0.0(supports-color@5.5.0))(nitro@3.0.261103-rc)(pg@8.23.1)(pino@10.4.0)(postcss@8.5.34)(react-dom@19.3.1(react@19.3.1))(react-is@19.3.1)(react@19.3.1)(redux@5.0.1)(supports-color@5.5.0)(vite@8.4.1(@types/node@26.6.11)(jiti@2.7.0))
       '@modulus-learning/lms-canvas':
-        specifier: 0.13.2
-        version: 0.13.2
+        specifier: 0.13.3
+        version: 0.13.3
       '@tanstack/react-router':
         specifier: 1.170.46
         version: 1.170.46(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -742,13 +742,13 @@ packages:
   '@js-sdsl/ordered-map@4.4.2':
     resolution: {integrity: sha512-iUKgm52T8HOE/makSxjqoWhe95ZJA1/G1sYsGev2JDKUSS14KAgg1LHb+Ba+IPow0xflbnSkOsZcO08C7w1gYw==}
 
-  '@modulus-learning/core@0.13.2':
-    resolution: {integrity: sha512-ID0MB3XzTIV7wlgJWw8MV78MSKzvfpIlYorm9NQ88Jthm3I2O/xBIOrbnoOwn4PhJy7pdRZnGDzv/kSdYOK0vQ==}
+  '@modulus-learning/core@0.13.3':
+    resolution: {integrity: sha512-/ombWS9S4YtQpd06rpZShEICzj7Tc16LTBi6KMqMxiWaNxuoF8ikwp/2TtcQCW8wH6lT+xxygDtR3sZrymOGww==}
     engines: {node: ^22.18.0 || ^24.11.0 || >=26.0.0}
     hasBin: true
 
-  '@modulus-learning/host-tanstack-start@0.13.2':
-    resolution: {integrity: sha512-frhJROrriNQVWptcOGuwkzpWGTaVuR0pkSTi/VQB/htF78QsEw3aCvphxgjSfNshrDj4o+vzh+jYXevi0hOuyQ==}
+  '@modulus-learning/host-tanstack-start@0.13.3':
+    resolution: {integrity: sha512-on7qZPmeZk95yF2iKKH3bLGAxlVJJcKKw0inkQ1KyMST59RJt8nRBJRiN6pQwtL6nQ1+1Zufy+xl9xyWGsCIHA==}
     engines: {node: ^22.18.0 || ^24.11.0 || >=26.0.0}
     peerDependencies:
       '@google-cloud/recaptcha-enterprise': ^7.3.0
@@ -769,12 +769,12 @@ packages:
       postcss:
         optional: true
 
-  '@modulus-learning/lms-canvas@0.13.2':
-    resolution: {integrity: sha512-aG7t2mwvocmkZFSk2QpgYnjLPRYMHRXF6BNW8y7ptn2dAXN5kfNG96Amodm0o6rmZRlDfuiYjVVW6KqmBdOxaQ==}
+  '@modulus-learning/lms-canvas@0.13.3':
+    resolution: {integrity: sha512-QVDCEsDWrrPf9mzAauzSDRtISS5mZ2tsHzIVNzUr2wwe9oQdtt6zpermXIOAgMRcIOMthTu3vPZKt11T2PP2Xg==}
     engines: {node: ^22.18.0 || ^24.11.0 || >=26.0.0}
 
-  '@modulus-learning/lti@0.13.2':
-    resolution: {integrity: sha512-gNdBCTH7xzSOy+/jMEJc7fDjUpPZrbEwcWV0uhJAjURGB4XTIEy3v4aKAM5UJejf8DGQAzDlvkUtJ95NoUFlAA==}
+  '@modulus-learning/lti@0.13.3':
+    resolution: {integrity: sha512-l30Pamaj2gEQbXvJsNm37n+riR0uYRrYIhYL89xl6ajf04advephY2MA8Ca4kEgLvN/e5VY3e30LLFeiE2JIrg==}
     engines: {node: ^22.18.0 || ^24.11.0 || >=26.0.0}
 
   '@oozcitak/dom@2.0.2':
@@ -4134,10 +4134,10 @@ snapshots:
 
   '@js-sdsl/ordered-map@4.4.2': {}
 
-  '@modulus-learning/core@0.13.2(@opentelemetry/api@1.10.0)(supports-color@5.5.0)':
+  '@modulus-learning/core@0.13.3(@opentelemetry/api@1.10.0)(supports-color@5.5.0)':
     dependencies:
       '@infonomic/schemas': 2.4.0
-      '@modulus-learning/lti': 0.13.2
+      '@modulus-learning/lti': 0.13.3
       argon2: 0.45.2
       dotenv: 18.0.10
       drizzle-orm: 0.45.4(@opentelemetry/api@1.10.0)(pg@8.23.1)
@@ -4184,7 +4184,7 @@ snapshots:
       - sqlite3
       - supports-color
 
-  '@modulus-learning/host-tanstack-start@0.13.2(@date-fns/tz@1.5.0)(@google-cloud/recaptcha-enterprise@7.3.0(supports-color@5.5.0))(@opentelemetry/api@1.10.0)(@standard-schema/spec@1.1.0)(@tanstack/react-router@1.170.46(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@tanstack/react-start@1.170.0(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(rolldown@1.3.4)(supports-color@5.5.0)(vite@8.4.1(@types/node@26.6.11)(jiti@2.7.0)))(@tanstack/router-core@1.171.39)(@types/react@19.3.3)(argon2@0.45.2)(bcrypt@6.0.0)(date-fns@4.4.0)(googleapis@191.0.0(supports-color@5.5.0))(nitro@3.0.261103-rc)(pg@8.23.1)(pino@10.4.0)(postcss@8.5.34)(react-dom@19.3.1(react@19.3.1))(react-is@19.3.1)(react@19.3.1)(redux@5.0.1)(supports-color@5.5.0)(vite@8.4.1(@types/node@26.6.11)(jiti@2.7.0))':
+  '@modulus-learning/host-tanstack-start@0.13.3(@date-fns/tz@1.5.0)(@google-cloud/recaptcha-enterprise@7.3.0(supports-color@5.5.0))(@opentelemetry/api@1.10.0)(@standard-schema/spec@1.1.0)(@tanstack/react-router@1.170.46(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@tanstack/react-start@1.170.0(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(rolldown@1.3.4)(supports-color@5.5.0)(vite@8.4.1(@types/node@26.6.11)(jiti@2.7.0)))(@tanstack/router-core@1.171.39)(@types/react@19.3.3)(argon2@0.45.2)(bcrypt@6.0.0)(date-fns@4.4.0)(googleapis@191.0.0(supports-color@5.5.0))(nitro@3.0.261103-rc)(pg@8.23.1)(pino@10.4.0)(postcss@8.5.34)(react-dom@19.3.1(react@19.3.1))(react-is@19.3.1)(react@19.3.1)(redux@5.0.1)(supports-color@5.5.0)(vite@8.4.1(@types/node@26.6.11)(jiti@2.7.0))':
     dependencies:
       '@aws-sdk/client-s3': 3.1184.0
       '@base-ui/react': 1.9.0(@date-fns/tz@1.5.0)(@types/react@19.3.3)(date-fns@4.4.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -4198,8 +4198,8 @@ snapshots:
       '@infonomic/crypto': 2.3.0
       '@infonomic/schemas': 2.4.0
       '@infonomic/uikit': 6.9.1(@date-fns/tz@1.5.0)(@types/react@19.3.3)(postcss@8.5.34)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      '@modulus-learning/core': 0.13.2(@opentelemetry/api@1.10.0)(supports-color@5.5.0)
-      '@modulus-learning/lti': 0.13.2
+      '@modulus-learning/core': 0.13.3(@opentelemetry/api@1.10.0)(supports-color@5.5.0)
+      '@modulus-learning/lti': 0.13.3
       '@panva/hkdf': 1.2.1
       '@tanstack/react-router': 1.170.46(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@tanstack/react-start': 1.170.0(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(rolldown@1.3.4)(supports-color@5.5.0)(vite@8.4.1(@types/node@26.6.11)(jiti@2.7.0))
@@ -4313,12 +4313,12 @@ snapshots:
       - vest
       - yup
 
-  '@modulus-learning/lms-canvas@0.13.2':
+  '@modulus-learning/lms-canvas@0.13.3':
     dependencies:
-      '@modulus-learning/lti': 0.13.2
+      '@modulus-learning/lti': 0.13.3
       zod: 4.6.7
 
-  '@modulus-learning/lti@0.13.2':
+  '@modulus-learning/lti@0.13.3':
     dependencies:
       zod: 4.6.7
 
