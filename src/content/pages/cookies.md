@@ -31,7 +31,7 @@ Because these cookies are either strictly necessary or record a choice you made,
 
 ### Cookies and Carmen
 
-Carmen opens Modulus and Ximera activities inside a Carmen page. To a browser, that makes the Modulus sign-in cookies third-party cookies, even though they are used only to sign you in. If your browser blocks third-party cookies, an activity may fail to open from Carmen. Allow cookies for `osu-app.modulus-learning.org`, or open the activity in a new tab.
+Carmen opens Modulus and Ximera activities inside a Carmen page. To a browser, that makes the Modulus sign-in cookies third-party cookies, even though they are used only to sign you in. If your browser blocks third-party cookies, an activity may fail to open from Carmen. Allow cookies for `osu.modulus-learning.org`, or open the activity in a new tab.
 
 ### Cookies for administrators
 
