@@ -40,7 +40,7 @@ Parameters:
     Description: Stack that exports the shared ALB's HTTPS listener and security group.
   AppHost:
     Type: String
-    Default: osu-app.modulus-learning.org
+    Default: osu.modulus-learning.org
     Description: Learner, LTI and agent hostname (the app service, DEPLOYMENT_MODE=frontend).
   AdminHost:
     Type: String
