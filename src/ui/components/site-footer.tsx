@@ -90,12 +90,8 @@ function RecaptchaNotice() {
 
 export function SiteFooter({ lng, sticky = false }: { lng: Locale; sticky?: boolean }) {
   return (
-    <div className={`bottom-0 left-0 z-10 w-full overflow-hidden${sticky ? ' sticky' : ''}`}>
-      {/*
-        --osu-chrome exists only on public pages (and sign-in, which shares their context). In
-        the signed-in area it is undefined, so fall back to the packaged footer's canvas colour.
-      */}
-      <footer className="w-full min-w-full bg-[color:var(--osu-chrome,var(--canvas-800))] px-[18px] pt-10 pb-8 md:px-8 xl:px-12">
+    <div className={`bottom-0 left-0 z-10 mt-16 w-full overflow-hidden${sticky ? ' sticky' : ''}`}>
+      <footer className="w-full min-w-full bg-canvas-800 px-[18px] pt-10 pb-8 md:px-8 xl:px-12">
         <div className="mx-auto max-w-[1200px] text-white">
           <div className="grid gap-4 text-white/80 lg:grid-cols-2 lg:gap-16">
             <div className="flex flex-col items-start gap-3">

@@ -77,12 +77,6 @@
       --page-background: white;
 
       /*
-        The site footer and the scrolled dark app bar. Brand Scarlet in light mode; see
-        :scope.dark for the muted dark-mode value.
-      */
-      --osu-chrome: var(--scarlet-500);
-
-      /*
         Prose links are Scarlet. The kit points them at its yellow accent ramp (--accent-950,
         a dark olive, in light mode; --accent-500 in dark).
       */
@@ -96,13 +90,6 @@
     */
     :scope.dark {
       --page-background: var(--canvas-900);
-
-      /*
-        Full-chroma Scarlet glows blood-red against the near-black canvas, so the dark chrome
-        keeps Scarlet's hue at a lower lightness and well under half its chroma: a muted
-        brick red that still reads as OSU.
-      */
-      --osu-chrome: oklch(from var(--scarlet-base) 0.35 0.09 h);
 
       /*
         Brand Scarlet on the dark canvas is 2.9:1, under AA's 4.5:1 for text. The lighter

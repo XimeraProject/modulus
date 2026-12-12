@@ -7,7 +7,7 @@
   @scope (:root[data-theme-context="public"]) {
     /*
       The kit's scroll-to-top button is filled with the primary colour, which on public pages is
-      Scarlet, the same as the footer it floats over. In light mode a white ring and a soft shadow
+      Scarlet, and it floats over the dark footer. In light mode a white ring and a soft shadow
       keep it visible against the footer and the white page alike; in dark mode it is already
       white.
     */
@@ -19,12 +19,14 @@
 
     /*
       Once scrolled, the packaged front app bar fills with `dark:bg-primary-900` in dark mode,
-      which on public pages is a near-black red. Match the footer's muted dark Scarlet
-      (--osu-chrome) instead. The utility layer outranks this one, so redefine the colour the
-      utility reads, on the header alone, rather than restyling the background.
+      which on public pages is a near-black red, because primary is Scarlet here. Restate the
+      package's own neutral primary-900 (its --primary-base at 0.65 lightness, from the package's
+      theme.css) so the app bar matches the signed-in area's. The utility layer outranks this
+      one, so redefine the colour the utility reads, on the header alone, rather than restyling
+      the background.
     */
     :scope.dark header:has(> .app-bar) {
-      --color-primary-900: var(--osu-chrome);
+      --color-primary-900: oklch(from oklch(18.02% 0.0037 308.34) calc(l * 0.65) c h);
     }
 
     /*
