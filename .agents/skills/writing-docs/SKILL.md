@@ -42,9 +42,9 @@ summary: "One sentence used as the page's meta description."
 - **`title` is required** — the build fails without it. Write `summary` too:
   it becomes the page description. A duplicate slug fails the build.
 - **Each page needs a route file**, `src/routes/$lng/_public/<slug>.tsx`, that
-  calls `markdownPageRoute('<slug>')`; copy `about.tsx`. Add a footer link in
-  `src/ui/components/site-footer.tsx` if readers should find it from every
-  page.
+  calls `markdownPageRoute('<slug>')`; copy `about.tsx`. The footer
+  (`src/ui/components/site-footer.tsx`) is a short text notice that links only
+  to `/accessibility` and `/cookies`; link a new page from an existing page.
 - **The leading `# H1` is dropped when it matches `title`**, so the page does
   not show the title twice. Keep it, matching `title` exactly.
 - **Supported:** headings, lists, links, emphasis, code, GitHub-flavoured

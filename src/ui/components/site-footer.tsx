@@ -3,41 +3,14 @@ import type { Locale } from '@modulus-learning/host-tanstack-start/i18n/i18n-con
 import logoWhite from '@modulus-learning/host-tanstack-start/images/logo/modulus-logo-white.svg'
 
 /**
- * This installation's site footer. The packaged `SiteFooter` (host-tanstack-start
- * 0.12.0) hardcodes its link columns and branding, so this copy keeps its chrome
- * and lays out the Modulus logo and two link columns: About and Legal.
+ * This installation's site footer. The packaged `SiteFooter` hardcodes its link
+ * columns and branding, so this copy keeps its chrome and lays out the Modulus
+ * logo and a short text notice: who to contact for guides under the logo, and
+ * beside them the privacy policy the site follows, with links to the
+ * accessibility and cookies pages.
  */
 
-interface FooterLink {
-  label: string
-  href: string
-  /** An absolute URL on another site, opened in a new tab. */
-  external?: boolean
-}
-
-const SECTIONS: { title: string; links: FooterLink[] }[] = [
-  {
-    title: 'About',
-    links: [
-      { label: 'Home', href: '/' },
-      { label: 'Docs', href: 'https://modulus-learning.org/docs', external: true },
-      { label: 'About', href: '/about' },
-    ],
-  },
-  {
-    title: 'Legal',
-    links: [
-      { label: 'Privacy Policy', href: '/privacy-policy' },
-      { label: 'Terms of Use', href: '/terms-of-use' },
-      { label: 'Cookies', href: '/cookies' },
-      { label: 'Accessibility', href: '/accessibility' },
-    ],
-  },
-]
-
-const navLinkClass = 'transition-colors hover:text-white hover:underline'
-
-const linkClass = 'text-white underline-offset-2 hover:underline'
+const linkClass = 'text-white underline underline-offset-2 hover:no-underline'
 
 function Logo({ lng }: { lng: Locale }) {
   return (
@@ -47,38 +20,41 @@ function Logo({ lng }: { lng: Locale }) {
   )
 }
 
-function FooterNav({ lng }: { lng: Locale }) {
+function ContactNotice() {
   return (
-    <nav aria-label="Footer">
-      <div className="grid grid-cols-2 gap-6 md:gap-10">
-        {SECTIONS.map((section) => (
-          <div key={section.title}>
-            <h3 className="mb-4 font-semibold">{section.title}</h3>
-            <ul className="space-y-1 text-white/80">
-              {section.links.map((link) => (
-                <li key={link.href}>
-                  {link.external ? (
-                    <a
-                      className={navLinkClass}
-                      href={link.href}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      {link.label}
-                      <span className="sr-only"> (opens in a new tab)</span>
-                    </a>
-                  ) : (
-                    <LangLink className={navLinkClass} href={link.href} lng={lng}>
-                      {link.label}
-                    </LangLink>
-                  )}
-                </li>
-              ))}
-            </ul>
-          </div>
-        ))}
-      </div>
-    </nav>
+    <p>
+      For instructor and administrator guides, contact{' '}
+      <a className={linkClass} href="mailto:ximera@math.osu.edu">
+        ximera@math.osu.edu
+      </a>
+      .
+    </p>
+  )
+}
+
+function PolicyNotice({ lng }: { lng: Locale }) {
+  return (
+    <p>
+      This site follows The Ohio State University{' '}
+      <a
+        className={linkClass}
+        href="https://it.osu.edu/privacy/university-privacy-statement"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        privacy statement
+        <span className="sr-only"> (opens in a new tab)</span>
+      </a>
+      . See also the Modulus{' '}
+      <LangLink className={linkClass} href="/accessibility" lng={lng}>
+        accessibility statement
+      </LangLink>{' '}
+      and{' '}
+      <LangLink className={linkClass} href="/cookies" lng={lng}>
+        cookies information
+      </LangLink>
+      .
+    </p>
   )
 }
 
@@ -113,12 +89,13 @@ export function SiteFooter({ lng, sticky = false }: { lng: Locale; sticky?: bool
     <div className={`bottom-0 left-0 z-10 w-full overflow-hidden${sticky ? ' sticky' : ''}`}>
       <footer className="w-full min-w-full bg-osu-chrome px-[18px] pt-10 md:px-8 xl:px-12 pb-8">
         <div className="mx-auto max-w-[1200px] text-white">
-          <div className="grid gap-10 lg:grid-cols-[1.5fr_1fr] lg:gap-16">
-            <div>
+          <div className="grid gap-4 text-white/80 lg:grid-cols-2 lg:gap-16">
+            <div className="flex flex-col items-start gap-3">
               <Logo lng={lng} />
+              <ContactNotice />
             </div>
-            <div className="lg:justify-self-end lg:pt-2">
-              <FooterNav lng={lng} />
+            <div className="lg:pt-2">
+              <PolicyNotice lng={lng} />
             </div>
           </div>
 
