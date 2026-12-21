@@ -5,7 +5,7 @@ summary: "The cookies the OSU installation of Modulus sets, and what each one is
 
 # Cookies
 
-Last updated: December 6, 2026
+Last updated: December 15, 2026
 
 This page lists every cookie that this installation of Modulus at [osu.modulus-learning.org](https://osu.modulus-learning.org/) sets in your browser, and what each one is for. Modulus sets only the cookies it needs to sign you in securely and to remember your language. It sets no advertising, analytics, or tracking cookies. The only third-party cookie comes from Google reCAPTCHA, which protects the sign-in and sign-up pages.
 
@@ -19,13 +19,15 @@ If you only read the public pages, Modulus sets no cookie unless you change the 
 
 | Cookie | Purpose | Set when | Expires |
 | --- | --- | --- | --- |
-| `user_session` | Keeps you signed in. It holds a signed token with your Modulus user ID, your display name, and your permissions. | You open an activity from Carmen, or sign in. | About 10 minutes. It is renewed while you remain signed in. |
-| `user_refresh` | Renews `user_session` without asking you to sign in again. | You open an activity from Carmen, or sign in. | When you close your browser, or after 30 days if you chose **Remember me**. |
+| `user_session` | Keeps you signed in. It holds a signed token with your Modulus user ID, your display name, your permissions, and an identifier for this sign-in, which lets Modulus end it when you sign out. | You open an activity from Carmen, or sign in. | About 10 minutes. It is renewed while you remain signed in. |
+| `user_refresh` | Renews `user_session` without asking you to sign in again. | You open an activity from Carmen, or sign in. | When you close your browser, or 30 days after you signed in if you chose **Remember me**. A sign-in from Carmen ends at most 48 hours after you open the activity; open it from Carmen again to continue. |
 | `state-…` | Protects the launch from Carmen. It confirms that the launch that arrives is the one your browser started. | Carmen starts a Learning Tools Interoperability (LTI) launch. | After 2 minutes, or as soon as the launch completes. |
 | `oauth-github-state`, `oauth-google-state` | Protects a sign-in through GitHub or Google from forgery. | You choose **GitHub** or **Google** on the sign-in page. | When you close your browser. |
 | `lng` | Remembers the language you chose, English or Spanish. | You change the language. | After 1 year. |
 
 The sign-in and launch cookies are strictly necessary: without them Modulus cannot tell who you are or pass your score to the Carmen gradebook. They are marked `HttpOnly`, so scripts on the page cannot read them, and `Secure`, so your browser sends them only over an encrypted connection. The `lng` cookie is a preference cookie and holds only `en` or `es`.
+
+When you sign out, Modulus ends the sign-in on its server as well as removing these cookies, so a copy of a sign-in cookie stops working too. Changing your password ends every sign-in on your account.
 
 Because these cookies are either strictly necessary or record a choice you made, Modulus does not show a cookie banner. The reCAPTCHA cookie described below is also used only for security.
 
@@ -35,7 +37,7 @@ Carmen opens Modulus and Ximera activities inside a Carmen page. To a browser, t
 
 ### Cookies for administrators
 
-The administration site is a separate site, used only by the staff who operate this installation. It sets `admin_session` and `admin_refresh`, which work as `user_session` and `user_refresh` do, and a short-lived `flash` cookie that carries a confirmation message, such as "saved", to the next page.
+The administration site is a separate site, used only by the staff who operate this installation. It sets `admin_session` and `admin_refresh`, which work as `user_session` and `user_refresh` do, except that an administrator's sign-in ends at most 7 days after it began, even with **Remember me**. It also sets a short-lived `flash` cookie that carries a confirmation message, such as "saved", to the next page.
 
 ## Other browser storage
 
