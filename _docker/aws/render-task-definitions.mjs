@@ -47,7 +47,7 @@ const cookie = (prefix, name, sameSite) => ({
 })
 
 // Plain environment values: public, or deployment shape rather than secret.
-const common = (host, origin) => ({
+const common = (origin) => ({
   PORT: '3000',
   NODE_MAX_OLD_SPACE_SIZE: need('NODE_MAX_OLD_SPACE_SIZE'),
   VITE_SITE_NAME: need('SITE_NAME'),
@@ -66,8 +66,11 @@ const common = (host, origin) => ({
   SMTP_SECURE: need('SMTP_SECURE'),
   S3_BUCKET: need('S3_BUCKET'),
   S3_CDN_DOMAIN: need('S3_CDN_DOMAIN'),
-  SERVER_HOST: host,
-  SERVER_BASE_URL: origin,
+  // Core builds learner-facing URLs from these, including the Canvas developer
+  // key configuration generated on the admin instance, so both instances name
+  // the learner-facing host.
+  SERVER_HOST: need('APP_HOST'),
+  SERVER_BASE_URL: appOrigin,
   // Tokens and LTI launches are issued against the learner-facing origin by
   // both instances.
   API_JWT_ISSUER: appOrigin,
@@ -78,7 +81,7 @@ const common = (host, origin) => ({
 })
 
 const appEnv = {
-  ...common(need('APP_HOST'), appOrigin),
+  ...common(appOrigin),
   DEPLOYMENT_MODE: 'frontend',
   JOB_QUEUE_ENABLED: 'false',
   // SameSite=None: the learner surface runs inside the LMS iframe.
@@ -97,7 +100,7 @@ const appEnv = {
 }
 
 const adminEnv = {
-  ...common(need('ADMIN_HOST'), adminOrigin),
+  ...common(adminOrigin),
   DEPLOYMENT_MODE: 'admin',
   JOB_QUEUE_ENABLED: 'true',
   ...cookie('ADMIN_SESSION_COOKIE', 'admin_session', 'lax'),
