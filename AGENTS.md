@@ -148,7 +148,7 @@ lint, typecheck, the guard, build, and booting the build (the `verify` skill).
   dependency it does not declare, the build fails with `failed to resolve
   import`; add the dependency to this application as a workaround, list it here
   with the version that needs it, and remove it once a release fixes it. None
-  are needed at 0.13.1.
+  are needed at 0.14.1.
 - **OSU CSS must never reach the packaged areas.** Brand tokens and restyles go
   in `@layer overrides`, OSU component CSS in `@layer components`, both inside
   `@scope (:root[data-theme-context="public"])`; inside a scope write `:scope`
